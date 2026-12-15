@@ -1,0 +1,23 @@
+# Keep personal files out of this public repo
+.DS_Store
+.env
+*.env
+# Exports and backups from the app or the tracker
+*.json.bak
+myu-backup*.json
+my-university*.json
+*backup*
+*.zip
+*.csv
+!university/sample-feed.csv
+# Personal logs and lists
+*hours*.xlsx
+*timesheet*
+*diary*
+*journal*
+*birthday*
+*friends*
+# Local tooling
+node_modules/
+.clasp.json
+.clasprc.json

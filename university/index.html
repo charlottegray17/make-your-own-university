@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make Your Own University</title>
+<meta name="description" content="Run your year like a university: a Major and two Minors each term, a weekly syllabus, and a transcript that grows. A free, single-file goal-tracking app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+/* VOICE: calm, encouraging, a quiet university for one.
+   IDEA: a term planner from a small college: crest, term calendar, syllabus, transcript.
+   COLOUR and TYPE: navy, soft blue ground, orange accent; DM Serif Display over DM Sans.
+   LAYOUT: icon tabs on top; one column of cards per view, two columns on wide screens. */
+:root{color-scheme:light dark;
+--bg:light-dark(#E6EDF6,#0B1628);--card:light-dark(#FFFFFF,#14233D);--ink:light-dark(#10294A,#EAF0FA);--muted:light-dark(#4D6285,#A9B8D3);
+--line:light-dark(#E6EDF6,#22365A);--soft:light-dark(#F4F6FB,#1A2B48);--nav:light-dark(#0F2747,#060E1C);--navy:light-dark(#1B2240,#101B33);--navy2:light-dark(#2A3463,#1D2A4D);
+--blue:light-dark(#2F5BD3,#1E3F99);--orange:#F07B2B;--orangeInk:light-dark(#7A3A0A,#F7B27A);--peach:light-dark(#FDBE86,#3A2413);
+--teal:light-dark(#18786D,#2BA393);--mint:light-dark(#DDF2EE,#123B37);--lav:light-dark(#EFE9FD,#2A2450);--gold:#E8A33D;
+--field:light-dark(#FFFFFF,#0F1D34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'DM Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'DM Serif Display',Georgia,serif;font-weight:400;margin:0;line-height:1.08;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- top bar ---------- */
+.top{background:var(--nav);color:#fff;padding:12px clamp(14px,3vw,32px);display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:12px;padding-right:24px;border-right:1px solid #2E4A72}
+.brand img{width:48px;height:48px;display:block;object-fit:contain}
+.brand span{font-family:'DM Serif Display',serif;font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.tabs{position:relative;display:flex;flex-wrap:wrap;gap:4px}
+.tab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 14px;border:0;border-radius:12px;background:none;color:#DCE6F5;font-size:13px;cursor:pointer;transition:color .2s,transform .15s}
+.tab:hover{color:#fff;transform:translateY(-1px)}.tab:active{transform:scale(.94)}
+.tab[aria-current=page]{color:#fff;font-weight:700}
+.tab svg{width:22px;height:22px;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:transform .3s}
+.tab[aria-current=page] svg{animation:hop .5s ease}
+.slider{position:absolute;z-index:0;border-radius:12px;background:#2A4670;transition:transform .35s cubic-bezier(.3,1.4,.5,1),width .35s,height .35s}
+@keyframes hop{40%{transform:translateY(-4px) scale(1.12)}}
+@media(max-width:700px){.brand{border:0;padding:0}.brand span{font-size:21px}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.tabs::-webkit-scrollbar{display:none}.tab{flex:none;padding:6px 9px;font-size:11px}.tab svg{width:20px;height:20px}}
+
+.demo{background:var(--gold);color:#2A1A00;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center;padding:9px 16px;font-size:14px;text-align:center}
+.demo button{border:0;border-radius:999px;background:#2A1A00;color:#fff;font-weight:700;padding:7px 14px;cursor:pointer}
+
+/* ---------- shared ---------- */
+.wrap{position:relative;overflow:hidden;min-height:calc(100vh - 80px);display:flex;flex-direction:column}
+.mark{position:absolute;right:-170px;top:180px;width:780px;height:780px;opacity:.06;transform:rotate(-14deg);pointer-events:none;object-fit:contain}
+main{position:relative;z-index:1;width:100%;max-width:1240px;margin:0 auto;padding:26px clamp(14px,3vw,32px) 32px;display:flex;flex-direction:column;gap:22px;flex:1}
+.view{display:flex;flex-direction:column;gap:22px}
+.view.enter{animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.card{background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}.row>*{flex:1 1 340px}
+.label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted);font-size:14px}
+.note{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.btn{border:0;border-radius:999px;padding:12px 18px;font-weight:700;cursor:pointer;background:var(--orange);color:#fff;position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(240,123,43,.3)}.btn:active{transform:scale(.95)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn.small{padding:8px 14px;font-size:14px}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.status{font-size:13px;color:var(--muted);text-align:center;min-height:1.5em;margin:0}
+.page-head{display:flex;flex-direction:column;gap:4px}
+.page-head h1{font-size:clamp(36px,5vw,48px)}
+input[type=text],input[type=url],input[type=date],input[type=number],select,textarea{padding:11px 13px;border-radius:12px;border:2px solid var(--line);background:var(--field);font-size:16px;width:100%}
+textarea{resize:vertical;min-height:90px}
+.field{display:flex;flex-direction:column;gap:6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.credit{position:relative;z-index:1;text-align:center;font-size:13px;color:var(--muted);padding:0 16px 22px}
+.credit a{color:var(--muted);font-weight:700}
+
+/* ---------- today ---------- */
+.hero{position:relative;overflow:hidden;border-radius:28px;background:var(--blue);color:#fff;padding:30px clamp(20px,3vw,40px) 24px;display:flex;flex-direction:column;gap:18px}
+.hero .waves{position:absolute;right:-40px;top:-30px;width:520px;pointer-events:none}
+.heroTop{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+.heroTop>div{flex:1 1 380px;display:flex;flex-direction:column;gap:8px}
+.hero h1{font-size:clamp(36px,5vw,52px)}
+.motto{display:flex;align-items:center;gap:10px;font-size:19px;font-style:italic;animation:fadeIn 1.2s .2s both}
+.motto::before{content:"";width:28px;height:3px;border-radius:9px;background:#F7A55C;flex:none}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-8px)}}
+.pills{position:relative;display:grid;grid-template-columns:repeat(var(--weeks,13),minmax(0,1fr));gap:6px}
+.pill{height:20px;border-radius:999px;background:#5B7FE0;transition:transform .2s}
+.pill.done{background:#9DB5F2}.pill.now{background:var(--orange);animation:glow 2.4s ease-in-out infinite}.pill.end{background:#fff}
+.pill:hover{transform:scaleY(1.3)}
+@keyframes glow{50%{box-shadow:0 0 0 5px rgba(240,123,43,.35)}}
+.pillCap{position:relative;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#EAF0FF}
+.ec{border-radius:20px;padding:16px 20px;background:var(--lav);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.major{background:var(--navy);color:#fff;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:16px}
+.major a{color:#F2C27A}
+.bar{height:12px;border-radius:999px;background:#3A4580;overflow:hidden}.bar i{display:block;height:100%;border-radius:999px;background:var(--gold);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.mini{background:var(--navy2);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.mini b{font-size:17px}.mini .l{font-size:12px;color:#B9C0DE;text-transform:uppercase;letter-spacing:.06em}.mini .s{font-size:13px;color:#D4D9EE}
+.feed{font-size:13px;color:#D4D9EE;display:flex;gap:8px;align-items:center}
+.feed i{width:8px;height:8px;border-radius:50%;background:#46C285;flex:none}
+.task{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;border:2px solid var(--line);font-size:15px;cursor:pointer;transition:background .3s,border-color .3s,transform .15s;position:relative}
+.task:hover{transform:translateX(3px)}
+.task.done{background:var(--mint);border-color:transparent}.task.done .t{text-decoration:line-through;text-decoration-color:var(--teal);color:var(--muted)}
+.task input{position:absolute;opacity:0;pointer-events:none}
+.box{width:24px;height:24px;border-radius:8px;border:2px solid var(--muted);flex:none;display:grid;place-items:center;transition:background .2s,border-color .2s}
+.task.done .box{background:var(--teal);border-color:var(--teal);animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.box svg{width:16px;height:16px;stroke:#fff;stroke-width:3;fill:none;stroke-dasharray:24;stroke-dashoffset:24}
+.task.done .box svg{stroke-dashoffset:0;transition:stroke-dashoffset .35s .1s}
+@keyframes pop{50%{transform:scale(1.3)}}
+.t{flex:1}
+.tag{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.next{display:flex;align-items:center;gap:18px;background:var(--peach);border-radius:22px;padding:20px 24px;flex-wrap:wrap;transition:transform .4s,opacity .4s}
+.next.out{transform:translateX(-30px);opacity:0}.next.in{animation:slideIn .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideIn{from{transform:translateX(30px);opacity:0}}
+.next .k{font-weight:700;padding-right:18px;border-right:2px solid #E39A58;color:var(--orangeInk)}
+.next h2{flex:1 1 260px;font-size:clamp(22px,3vw,30px)}
+.burst{position:fixed;width:9px;height:9px;border-radius:3px;pointer-events:none;z-index:50;animation:fly .9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.mood{border:0;border-radius:14px;padding:12px 4px;color:#fff;font-weight:700;font-size:14px;cursor:pointer;transition:transform .15s,box-shadow .2s;opacity:.55}
+.mood:hover{transform:translateY(-2px);opacity:.85}.mood[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--card),0 0 0 6px currentColor}
+
+/* ---------- syllabus ---------- */
+.steps{position:relative;display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr))}
+.steps .track{position:absolute;left:calc(50%/var(--n));right:calc(50%/var(--n));top:18px;height:6px;border-radius:9px;background:var(--line)}
+.steps .fill{position:absolute;left:calc(50%/var(--n));top:18px;height:6px;border-radius:9px;background:var(--teal);transition:width .6s}
+.step{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:none;border:0;cursor:pointer;font-size:14px;padding:0 4px}
+.dot{width:40px;height:40px;border-radius:50%;background:var(--card);border:5px solid #C5D0E2;display:grid;place-items:center;transition:transform .2s,background .2s}
+.step:hover .dot{transform:scale(1.1)}
+.step.done .dot{background:var(--teal);border-color:var(--teal)}.step.now .dot{border-color:var(--orange);border-width:6px}.step.now{font-weight:700}
+.dot svg{width:20px;height:20px;stroke:#fff;stroke-width:3;fill:none}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr);gap:10px}.steps .track,.steps .fill{display:none}.step{flex-direction:row;text-align:left}}
+.add{display:flex;gap:8px;flex-wrap:wrap}.add input{flex:1 1 220px}.add select{flex:0 1 160px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:8px 12px;border-radius:999px;background:var(--soft);font-size:13px}
+.del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:20px;line-height:1;padding:4px 6px;border-radius:8px}.del:hover{background:var(--soft)}
+
+/* ---------- my week / journal / transcript ---------- */
+.weekgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.wday{background:var(--card);border-radius:18px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.wday.today{outline:3px solid var(--orange);outline-offset:-3px}
+.wday b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.wday .big{font-family:'DM Serif Display',serif;font-size:28px;line-height:1}
+.mdot{width:34px;height:34px;border-radius:50%;background:var(--soft);border:2px dashed var(--line)}
+.wday small{font-size:12px;color:var(--muted)}
+@media(max-width:700px){.weekgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.entries{display:flex;flex-direction:column;gap:12px}
+.entry{background:var(--card);border-radius:18px;padding:18px 20px;display:flex;gap:14px;align-items:flex-start}
+.entry .mdot{width:16px;height:16px;border:0;margin-top:5px;flex:none}
+.entry p{margin:4px 0 0}
+.tx{width:100%;border-collapse:collapse;font-size:15px}
+.tx th,.tx td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line)}
+.tx th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tx td.g{font-family:'DM Serif Display',serif;font-size:24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.stat{background:var(--card);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:'DM Serif Display',serif;font-size:36px;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+
+/* ---------- library ---------- */
+.libsec{display:flex;flex-direction:column;gap:12px}
+.libsec h2{font-size:24px;display:flex;align-items:center;gap:10px}.libsec h2 i{width:12px;height:12px;border-radius:50%}
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.lib{position:relative;background:var(--card);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);transition:transform .2s,box-shadow .2s}
+.lib:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(15,39,71,.12)}
+.lib b{font-size:15px;padding-right:22px}.lib span{font-size:13px;color:var(--muted)}
+.lib .del{position:absolute;top:8px;right:8px}
+
+/* ---------- vision ---------- */
+.cork{position:relative;overflow:hidden;border-radius:28px;background:#D8B98C;padding:clamp(18px,3vw,32px)}
+.cork>svg{position:absolute;inset:0;width:100%;height:100%}
+.stickies{position:relative;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-bottom:26px}
+.sticky{padding:16px 20px;font-family:Caveat,cursive;font-size:28px;font-weight:700;color:#10294A;box-shadow:0 6px 12px rgba(15,39,71,.18);transition:transform .25s}
+.sticky:hover{transform:rotate(0) scale(1.05)!important}
+.vgrid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:26px}
+.vcard{background:#fff;color:#10294A;border-radius:6px;padding:22px;box-shadow:0 8px 16px rgba(15,39,71,.2);display:flex;flex-direction:column;gap:10px;transition:transform .25s}
+.vcard:hover{transform:rotate(0) translateY(-4px)!important}
+.tape{align-self:center;margin-top:-34px;width:90px;height:22px;opacity:.85}
+.vcard h3{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.vcard p,.vcard textarea{margin:0;font-family:'DM Serif Display',serif;font-size:22px;line-height:1.25}
+.vcard textarea{width:100%;min-height:110px;border:2px dashed #C5D0E2;border-radius:8px;padding:8px;background:#FFFDF6;color:#10294A}
+.vcard input,.sticky input{font:inherit;background:transparent;border:0;border-bottom:2px dashed #10294A;color:#10294A;width:100%}
+.vcard input{font:700 13px 'DM Sans';letter-spacing:.08em;text-transform:uppercase;border:2px dashed #C5D0E2;border-radius:8px;padding:6px;background:#FFFDF6}
+
+/* ---------- enrolment & settings ---------- */
+.enrol{max-width:860px;margin:0 auto;width:100%}
+.enrol .card{gap:18px}
+.enrolHead{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.enrolHead img{width:120px;height:120px;flex:none}
+.pchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:2px solid var(--line);background:var(--soft);cursor:pointer;font-size:14px;user-select:none}
+.pchip input{position:absolute;opacity:0;pointer-events:none}
+.pchip:has(input:checked){border-color:var(--ink);background:var(--card);font-weight:700}
+.pchip i{width:12px;height:12px;border-radius:50%}
+.pchip .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 0 0 4px;font-size:18px;line-height:1}
+.swatch{display:flex;gap:10px;align-items:center}
+.swatch input[type=color]{width:52px;height:40px;border:2px solid var(--line);border-radius:10px;padding:2px;background:var(--field)}
+.radios{display:flex;flex-wrap:wrap;gap:8px}
+.radios label{display:inline-flex;gap:6px;align-items:center;padding:8px 12px;border-radius:999px;background:var(--soft);cursor:pointer}
+.made{display:flex;gap:16px;align-items:center;background:var(--navy);color:#fff;border-radius:20px;padding:18px 20px}
+.made a{color:#F2C27A}
+.minorRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) 90px;gap:10px}
+@media(max-width:600px){.minorRow{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="demo" id="demoBar" hidden><span>👋 You're exploring a demo student, <b>Alex Rivera</b>. Tick things, look around. Nothing is saved anywhere but this browser.</span><button data-act="leavedemo">Start my own university</button></div>
+
+<header class="top" id="top">
+<div class="brand"><img id="crestNav" alt=""><span id="uniName">My University</span></div>
+<nav class="tabs" id="tabs" aria-label="Main">
+<span class="slider" id="slider" aria-hidden="true"></span>
+<button class="tab" data-v="today"><svg viewBox="0 0 24 24" stroke="#F7A55C"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>Today</button>
+<button class="tab" data-v="syllabus"><svg viewBox="0 0 24 24" stroke="#8FB4F0"><rect x="3" y="14" width="18" height="6" rx="1.5"/><rect x="5" y="8" width="15" height="6" rx="1.5"/><rect x="4" y="3" width="14" height="5" rx="1.5"/></svg>Syllabus</button>
+<button class="tab" data-v="week"><svg viewBox="0 0 24 24" stroke="#FFB98A"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>My week</button>
+<button class="tab" data-v="journal"><svg viewBox="0 0 24 24" stroke="#C3B2F5"><path d="M2 5c3-1.5 7-1.5 10 1 3-2.5 7-2.5 10-1v14c-3-1.5-7-1.5-10 1-3-2.5-7-2.5-10-1z"/><path d="M12 6v14"/></svg>Journal</button>
+<button class="tab" data-v="library"><svg viewBox="0 0 24 24" stroke="#7FD1C4"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="7" width="5" height="13" rx="1"/><path d="M16 6.5l4-1 3 13.5-4 1z"/></svg>Library</button>
+<button class="tab" data-v="transcript"><svg viewBox="0 0 24 24" stroke="#F7D46B"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Transcript</button>
+<button class="tab" data-v="vision"><svg viewBox="0 0 24 24" stroke="#F49AB5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4v4H7zM14 8h4M14 12h4M7 16h11"/></svg>Vision</button>
+<button class="tab" data-v="settings"><svg viewBox="0 0 24 24" stroke="#C9D4E6"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+</nav>
+</header>
+
+<div class="wrap">
+<img class="mark" id="crestMark" alt="" aria-hidden="true">
+<main id="main">
+
+<!-- ================= TODAY ================= -->
+<section class="view" id="v-today" hidden>
+<div class="hero">
+<svg class="waves" viewBox="0 0 520 300" aria-hidden="true"><path d="M140 0C200 80 300 60 360 130S470 240 520 230V0Z" fill="#F07B2B"/><path d="M220 0C270 60 340 40 400 100S490 170 520 160V0Z" fill="#F7A55C"/></svg>
+<div class="heroTop">
+<div><div id="dateLine" style="font-size:15px;color:#DCE6FF"></div><h1 id="greet">Good morning</h1><div class="motto" id="motto"></div></div>
+<svg width="230" height="160" viewBox="0 0 250 170" aria-hidden="true" style="flex:none">
+<defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0" result="g"/><feComposite in="g" in2="SourceGraphic" operator="in"/></filter></defs>
+<g id="art"><rect x="20" y="134" width="150" height="24" rx="5" fill="#F07B2B"/><rect x="30" y="110" width="130" height="24" rx="5" fill="#16376A"/><rect x="24" y="86" width="138" height="24" rx="5" fill="#F7A55C"/><path d="M62 44h44v38a14 14 0 0 1-14 14H76a14 14 0 0 1-14-14z" fill="#fff"/><path d="M106 54a11 11 0 0 1 0 22" fill="none" stroke="#fff" stroke-width="6"/><path d="M84 66c-6-6-10 2 0 8c10-6 6-14 0-8z" fill="#F07B2B"/><path d="M180 158h50l-6-40h-38z" fill="#fff"/><path d="M205 118c-30-10-40-50-20-70c10 25 25 30 20 70z" fill="#2FA56E"/><path d="M205 118c25-15 30-55 10-75c-8 25-20 35-10 75z" fill="#46C285"/><path d="M205 118c-35 5-55-15-55-30c20 5 40 5 55 30z" fill="#2FA56E"/></g>
+<use href="#art" filter="url(#grain)"/><path d="M78 36c-6-8 6-12 0-22M90 36c-6-8 6-12 0-22" fill="none" stroke="#DCE6FF" stroke-width="3" stroke-linecap="round"/></svg>
+</div>
+<div class="pills" id="pills" aria-hidden="true"></div>
+<div class="pillCap"><span id="weekLabel"></span><span id="reviewLabel"></span></div>
+</div>
+
+<div class="ec" id="ecBanner" hidden><b>Extenuating Circumstances is on.</b><span class="muted" style="flex:1">Minors are paused. Just the smallest step today, and no catching up.</span><button class="btn ghost small" data-act="ec">I'm ready to pick back up</button></div>
+<div class="row">
+<section class="major" aria-label="This term's Major" style="flex:3 1 480px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h2 id="majorTitle" style="font-size:30px">Major</h2><a href="#syllabus" data-go="syllabus">Open syllabus</a></div>
+<div id="majorDetail" style="font-size:15px;color:#D4D9EE"></div>
+<div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#D4D9EE"><span id="stageText"></span><span id="stageCount"></span></div>
+<div class="bar"><i id="stageBar" style="width:0"></i></div>
+<div class="feed" id="trackerFeed" hidden><i></i><span></span></div>
+<div class="minis" id="minis"></div>
+</section>
+<section class="card" aria-label="Today's plan" style="flex:2 1 340px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:28px">Today's plan</h2><span class="muted" id="planCount"></span></div>
+<div id="plan" style="display:flex;flex-direction:column;gap:10px"></div>
+<div class="label" style="margin-top:8px">How did today feel?</div>
+<div class="moods" id="todayMood"></div>
+<div class="note" id="emailNote" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span></span></div>
+</section>
+</div>
+<div class="next" id="next"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#B5530E" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3M16 7l3 3M14 9l2 2"/></svg><span class="k">Next up</span><h2 id="nextTitle">…</h2><button class="btn" id="nextDone" data-act="nextdone">Done</button></div>
+<div style="display:flex;justify-content:center"><button class="btn ghost small" data-act="ec" id="ecBtn" style="border-width:1px">Having a hard week?</button></div>
+</section>
+
+<!-- ================= SYLLABUS ================= -->
+<section class="view" id="v-syllabus" hidden>
+<header class="page-head"><div class="muted" id="sylKicker" style="font-size:15px"></div><h1 id="sylTitle">Syllabus</h1><div id="sylTag" style="font-size:17px;color:var(--muted)"></div></header>
+<section class="card" aria-label="The route"><div class="label">The route · tap a step when it's done</div><div class="steps" id="steps"></div></section>
+<div class="row">
+<section class="card" aria-label="This week" style="flex:3 1 460px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:28px" id="weekTitle">This week</h2><span class="muted" id="weekCount"></span></div>
+<div id="weekList" style="display:flex;flex-direction:column;gap:10px"></div>
+<form class="add" id="addForm"><label for="addT" style="position:absolute;left:-9999px">New task</label><input type="text" id="addT" placeholder="Add something for this week" autocomplete="off"><select id="addP" aria-label="Pillar"></select><button class="btn" type="submit">Add</button></form>
+</section>
+<div style="flex:2 1 300px;display:flex;flex-direction:column;gap:16px">
+<section class="major" style="padding:22px;gap:10px"><div class="label" style="color:#B9C0DE" id="termLabel">Term 1</div><h2 style="font-size:28px" id="termWeek"></h2><div class="pills" id="pills2" aria-hidden="true"></div><div style="font-size:13px;color:#D4D9EE" id="termNote"></div></section>
+<section class="card" style="padding:22px"><div class="label">Minors</div><div id="minorList" style="display:flex;flex-direction:column;gap:8px"></div></section>
+<section class="card" style="padding:22px"><div class="label">Everything else</div><div class="chips" id="others"></div></section>
+</div>
+</div>
+</section>
+
+<!-- ================= MY WEEK ================= -->
+<section class="view" id="v-week" hidden>
+<header class="page-head"><div class="muted" id="wkKicker" style="font-size:15px"></div><h1>My week</h1></header>
+<div class="weekgrid" id="weekGrid"></div>
+<div class="row">
+<section class="card" style="flex:3 1 420px"><h2 style="font-size:26px">This week's wins</h2><div id="wins" class="chips"></div></section>
+<section class="card" style="flex:2 1 300px"><h2 style="font-size:26px">Mood scale</h2><p class="muted" style="margin:0">Tap a day's circle to log how it felt, from red (rough) to green (great).</p><div class="moods" id="moodKey"></div></section>
+</div>
+</section>
+
+<!-- ================= JOURNAL ================= -->
+<section class="view" id="v-journal" hidden>
+<header class="page-head"><div class="muted" style="font-size:15px">One line a day is plenty</div><h1>Journal</h1></header>
+<section class="card"><label class="label" for="jText" id="jLabel">Today</label><textarea id="jText" placeholder="What happened today? What do you want to remember?"></textarea><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" data-act="savejournal">Save entry</button><span class="muted" id="jSaved"></span></div></section>
+<div class="entries" id="entries"></div>
+</section>
+
+<!-- ================= LIBRARY ================= -->
+<section class="view" id="v-library" hidden>
+<header class="page-head"><div class="muted" style="font-size:15px">The tools, trackers and links you use, by pillar</div><h1>Library</h1></header>
+<div id="lib"></div>
+<section class="card"><h2 style="font-size:24px">Add to your library</h2>
+<form class="grid2" id="libForm"><div class="field"><label class="label" for="lName">Name</label><input type="text" id="lName" required></div><div class="field"><label class="label" for="lUrl">Link</label><input type="url" id="lUrl" placeholder="https://" required></div><div class="field"><label class="label" for="lDesc">What it's for</label><input type="text" id="lDesc"></div><div class="field"><label class="label" for="lPillar">Pillar</label><select id="lPillar"></select></div><div style="display:flex;align-items:flex-end"><button class="btn" type="submit">Add link</button></div></form></section>
+</section>
+
+<!-- ================= TRANSCRIPT ================= -->
+<section class="view" id="v-transcript" hidden>
+<header class="page-head"><div class="muted" id="txKicker" style="font-size:15px"></div><h1>Transcript</h1></header>
+<div class="stats" id="txStats"></div>
+<section class="card"><div class="label">Grades by pillar · this term</div><div style="overflow-x:auto"><table class="tx" id="txTable"></table></div><p class="muted" style="margin:0">Grades are kind on purpose: they're based on how much of what you planned got done, not on perfection. A = 80%+, B = 60%+, C = 40%+, then "In progress".</p></section>
+</section>
+
+<!-- ================= VISION ================= -->
+<section class="view" id="v-vision" hidden>
+<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px"><div class="page-head"><div class="muted" id="gradLine" style="font-size:15px"></div><h1>Why I'm doing this</h1></div><button class="btn" data-act="editvision" id="editV">Edit goals</button></header>
+<div class="cork"><svg aria-hidden="true"><filter id="cork"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .35 0"/></filter><rect width="100%" height="100%" filter="url(#cork)"/></svg>
+<div class="stickies" id="stickies"></div><div class="vgrid" id="vgrid"></div></div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="view" id="v-settings" hidden>
+<header class="page-head"><div class="muted" style="font-size:15px">Everything here is saved in this browser only</div><h1>Settings</h1></header>
+<form id="setForm" style="display:flex;flex-direction:column;gap:22px"></form>
+<section class="card"><h2 style="font-size:26px">Your data</h2><p class="muted" style="margin:0">Back up your university to a file, move it to another device, or start again. Nothing is ever sent to a server.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-act="export">Export (JSON)</button><label class="btn ghost" style="cursor:pointer">Import<input type="file" id="importFile" accept="application/json,.json" hidden></label><button class="btn ghost" data-act="reset">Start over</button></div></section>
+<section class="made"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#F2C27A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5z"/><path d="M6 10v5c3 2.5 9 2.5 12 0v-5"/></svg><div><b>Made by Charlotte Gray</b><div style="font-size:14px;color:#D4D9EE">Built with Claude, HTML, CSS and JavaScript. Free to use and remix. <a href="https://github.com/charlottegray17" target="_blank" rel="noopener">github.com/charlottegray17</a></div></div></section>
+</section>
+
+<!-- ================= ENROLMENT ================= -->
+<section class="view enrol" id="v-enrol" hidden>
+<form class="card" id="enrolForm">
+<div class="enrolHead"><img id="enrolCrest" alt="Your crest preview"><div class="page-head"><div class="label">Enrolment form</div><h1 style="font-size:clamp(34px,5vw,46px)">Welcome to your university</h1><p class="muted" style="margin:0">Run your year like a university: a Major and up to two Minors each term, a weekly syllabus, and a transcript that grows. Takes about two minutes, and you can change everything later.</p></div></div>
+<div class="grid2">
+<div class="field"><label class="label" for="eName">Your first name</label><input type="text" id="eName" required autocomplete="given-name"></div>
+<div class="field"><label class="label" for="eUni">University name</label><input type="text" id="eUni" placeholder="e.g. Alex Rivera University"></div>
+</div>
+<div class="grid2">
+<div class="field"><label class="label" for="eInit">Crest initials</label><input type="text" id="eInit" maxlength="3"></div>
+<div class="field"><span class="label">Crest colours</span><div class="swatch"><input type="color" id="eC1" value="#1B2240" aria-label="Main colour"><input type="color" id="eC2" value="#F07B2B" aria-label="Accent colour"><label class="btn ghost small" style="cursor:pointer">Or upload a crest<input type="file" id="eCrestFile" accept="image/*" hidden></label></div></div>
+</div>
+<div class="grid2">
+<div class="field"><label class="label" for="eStart">Term starts</label><input type="date" id="eStart" required></div>
+<div class="field"><label class="label" for="eWeeks">Term length (weeks)</label><input type="number" id="eWeeks" min="4" max="26" value="13"></div>
+</div>
+<div class="field"><span class="label">Your pillars · the parts of life you want to work on</span><div class="pchips" id="ePillars"></div><div class="add"><input type="text" id="eNewPillar" placeholder="Add your own pillar"><button class="btn ghost small" type="button" data-act="addpillar">Add</button></div></div>
+<div class="grid2">
+<div class="field"><label class="label" for="eMajorP">This term's Major</label><select id="eMajorP"></select></div>
+<div class="field"><label class="label" for="eMajorT">Major goal</label><input type="text" id="eMajorT" placeholder="e.g. Run a 10k by March" required></div>
+</div>
+<div class="field"><label class="label" for="eStages">Steps to get there (one per line, optional)</label><textarea id="eStages" placeholder="Couch to 5K&#10;Run 5K non-stop&#10;Build to 10k&#10;Race day"></textarea></div>
+<div class="field"><span class="label">Minors (up to two, optional)</span>
+<div class="minorRow"><select id="eM1P" aria-label="Minor 1 pillar"></select><input type="text" id="eM1G" placeholder="Goal, e.g. Spanish, 20 min a day" aria-label="Minor 1 goal"><input type="number" id="eM1N" min="1" max="14" value="3" aria-label="Minor 1 times a week"></div>
+<div class="minorRow"><select id="eM2P" aria-label="Minor 2 pillar"></select><input type="text" id="eM2G" placeholder="Goal, e.g. One sketch a week" aria-label="Minor 2 goal"><input type="number" id="eM2N" min="1" max="14" value="1" aria-label="Minor 2 times a week"></div>
+<span class="muted">The number is how many times a week you'd like to do it.</span></div>
+<div class="field"><span class="label">Look</span><div class="radios" id="eTheme"><label><input type="radio" name="theme" value="system" checked>Follow my device</label><label><input type="radio" name="theme" value="light">Light</label><label><input type="radio" name="theme" value="dark">Dark</label></div></div>
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn" type="submit">Enrol 🎓</button><button class="btn ghost" type="button" data-act="trydemo">Try the demo first</button></div>
+</form>
+</section>
+
+<p class="status" id="status" role="status"></p>
+</main>
+<footer class="credit">Designed &amp; built by <a href="https://github.com/charlottegray17" target="_blank" rel="noopener">Charlotte Gray · Creator of Things</a></footer>
+</div>
+
+<script>
+{
+'use strict';
+const CFG = Object.assign({ openInDemo: true, trackerFeed: {}, checkinEmail: {} }, window.MYU_CONFIG || {});
+const KEY = 'myu.v1';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+const MOODS = [
+  { n: 1, label: 'Rough', color: '#D64545' }, { n: 2, label: 'Low', color: '#F07B2B' }, { n: 3, label: 'Okay', color: '#E2A21F' },
+  { n: 4, label: 'Good', color: '#7DB23F' }, { n: 5, label: 'Great', color: '#2E9E5B' }];
+const PALETTE = ['#F07B2B', '#18786D', '#2F5BD3', '#E8708F', '#E9A93A', '#5B45B8', '#8FB4F0', '#2FA56E', '#B5530E', '#4D6285'];
+const DEFAULT_PILLARS = ['Home', 'Body', 'Career', 'Belonging', 'Create', 'Rest', 'Explore'];
+
+/* ---------- dates (local) ---------- */
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const DAY = 86400000;
+const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const todayStr = ymd(today), thisMon = ymd(monday(today));
+const fmt = (d, o) => d.toLocaleDateString('en-GB', o);
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+/* ---------- storage ---------- */
+let S = null, view = 'today', editingVision = false;
+function load() { try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (_) { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) { flash('Your browser blocked saving. Export a backup to keep your changes.'); } }
+
+/* ---------- crest ---------- */
+function crestSVG(initials, c1, c2) {
+  const t = esc((initials || '?').slice(0, 3).toUpperCase());
+  const size = t.length > 2 ? 46 : 58;
+  // one laurel branch on the left, mirrored for the right
+  let leaves = '';
+  for (let i = 0; i < 8; i++) {
+    const a = 250 - i * 14, rad = a * Math.PI / 180, out = i % 2 ? 9 : -2;
+    const x = 100 + Math.cos(rad) * (86 + out), y = 112 - Math.sin(rad) * (86 + out);
+    leaves += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5.5" ry="13" transform="rotate(${(-a + (i % 2 ? 25 : -25)).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${c2}"/>`;
+  }
+  const arc = 'M71 193A86 86 0 0 1 28 64';
+  const branch = `<path d="${arc}" fill="none" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>${leaves}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220"><g>${branch}</g><g transform="translate(200 0) scale(-1 1)">${branch}</g>` +
+    `<path d="M100 18 160 38v62c0 44-26 72-60 92-34-20-60-48-60-92V38z" fill="${c1}" stroke="${c2}" stroke-width="7" stroke-linejoin="round"/>` +
+    `<path d="M100 32 148 48v52c0 36-20 60-48 77-28-17-48-41-48-77V48z" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>` +
+    `<text x="100" y="${118 + size * .1}" text-anchor="middle" font-family="Georgia,'DM Serif Display',serif" font-size="${size}" fill="#ffffff">${t}</text>` +
+    `<path d="M70 150h60" stroke="${c2}" stroke-width="5" stroke-linecap="round"/></svg>`;
+}
+const crestURL = p => p.crestImg || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(crestSVG(p.initials, p.c1, p.c2));
+const initialsOf = name => String(name || '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 3).toUpperCase();
+
+/* ---------- demo student ---------- */
+function demoState() {
+  const mon = monday(today), w = k => ymd(addDays(mon, 7 * k));
+  const t = (title, pillar, k, done, dayOffset, extra) => ({ id: uid(), title, pillar, week: w(k), done, doneAt: done ? ymd(addDays(addDays(mon, 7 * k), dayOffset ?? 0)) + 'T18:00:00' : null, major: pillar === 'Body', order: 10, ...(k < 0 ? { carry: false } : {}), ...extra });
+  const tasks = [
+    t('Run 1 · 25 min easy', 'Body', 0, true, 0), t('Spanish · 20 min', 'Languages', 0, true, 0), t('Spanish · 20 min', 'Languages', 0, true, 1),
+    t('Run 2 · intervals', 'Body', 0, (today.getDay() + 6) % 7 >= 2, 2), t('Call a friend for no reason', 'Belonging', 0, true, 1),
+    t('Long run · 35 min', 'Body', 0, false), t('Foam roll and stretch', 'Body', 0, false), t('Spanish · 20 min', 'Languages', 0, false),
+    t('Spanish · 20 min', 'Languages', 0, false), t('Sketch: the view from my window', 'Create', 0, false), t('Meal-prep for the week', 'Home', 0, false),
+  ];
+  for (let k = -3; k < 0; k++) {
+    tasks.push(t('Run 1', 'Body', k, true, 0), t('Run 2', 'Body', k, true, 2), t('Long run', 'Body', k, k !== -2, 5));
+    for (let d = 0; d < 5; d++) tasks.push(t('Spanish · 20 min', 'Languages', k, d < (k === -2 ? 3 : 5), d));
+    tasks.push(t('Weekly sketch', 'Create', k, k !== -3, 6), t('Meal-prep for the week', 'Home', k, true, 6), t('See friends', 'Belonging', k, k === -1, 5));
+  }
+  const lines = ['Legs heavy but the run felt good. Ordered lunch in Spanish (badly).', 'Quiet day. Early night.', 'First time running 20 minutes without stopping!',
+    'Sketched the plant on the windowsill. Not bad.', 'Busy at work, skipped the run. Tomorrow.', 'Long call with Sam, felt so much lighter after.', 'Rainy intervals. Proud of that one.',
+    'Meal prep done, kitchen smells amazing.', 'Spanish streak going strong.', 'Tired, but ticked the important thing.'];
+  const days = {};
+  for (let i = 1; i <= 12; i++) { if (i === 5) continue; days[ymd(addDays(today, -i))] = { mood: [4, 3, 5, 4, 2, 4, 5, 3, 4, 3, 5, 4][i - 1], note: lines[(i - 1) % lines.length] }; }
+  return {
+    v: 1, demo: true, theme: 'system', ec: false,
+    profile: { name: 'Alex', uni: 'Rivera University', initials: 'AR', c1: '#1B2240', c2: '#F07B2B', crestImg: '' },
+    term: { number: 1, start: w(-3), weeks: 13 },
+    pillars: [{ name: 'Body', color: '#18786D' }, { name: 'Languages', color: '#E8708F' }, { name: 'Create', color: '#E9A93A' }, { name: 'Home', color: '#F07B2B' },
+      { name: 'Career', color: '#2F5BD3' }, { name: 'Belonging', color: '#5B45B8' }, { name: 'Rest', color: '#8FB4F0' }],
+    major: { pillar: 'Body', title: 'Run a 10k by March', detail: 'Couch to 5K first, then build to 10k: three runs a week, one of them long.', tagline: 'One run at a time.',
+      stages: [{ name: 'Couch to 5K, weeks 1–3', done: true }, { name: 'Couch to 5K, weeks 4–6', done: true }, { name: 'Run 5K non-stop', done: false }, { name: 'Build to 7k', done: false }, { name: 'Build to 10k', done: false }, { name: 'Race day', done: false }] },
+    minors: [{ pillar: 'Languages', goal: 'Spanish, 20 minutes a day', target: 5, unit: 'sessions' }, { pillar: 'Create', goal: 'One sketch a week', target: 1, unit: 'sketch' }],
+    mottos: ['Small steps, every day.', 'Done is better than perfect.', 'Be kind to future you.'],
+    tasks, days,
+    library: [
+      { id: uid(), pillar: 'Body', name: 'Couch to 5K', desc: 'The NHS running plan', url: 'https://www.nhs.uk/live-well/exercise/running-and-aerobic-exercises/get-running-with-couch-to-5k/' },
+      { id: uid(), pillar: 'Body', name: 'parkrun', desc: 'Free Saturday 5k', url: 'https://www.parkrun.com/' },
+      { id: uid(), pillar: 'Languages', name: 'Duolingo', desc: 'Daily Spanish', url: 'https://www.duolingo.com/' },
+      { id: uid(), pillar: 'Languages', name: 'SpanishDict', desc: 'Dictionary and verb tables', url: 'https://www.spanishdict.com/' },
+      { id: uid(), pillar: 'Create', name: 'Drawabox', desc: 'Free drawing lessons', url: 'https://drawabox.com/' },
+      { id: uid(), pillar: 'Home', name: 'BBC Good Food', desc: 'Meal-prep recipes', url: 'https://www.bbcgoodfood.com/' },
+    ],
+    vision: {
+      stickies: ['Run the 10k', 'Order a coffee in Spanish', 'Fill a sketchbook', 'More early nights'],
+      cards: [{ label: 'Body', pillar: 'Body', statement: 'I feel strong and I trust my legs.' }, { label: 'Languages', pillar: 'Languages', statement: 'I can hold a simple conversation in Spanish.' },
+        { label: 'Create', pillar: 'Create', statement: 'I make something with my hands every week.' }, { label: 'Belonging', pillar: 'Belonging', statement: 'The people I love hear from me often.' }],
+    },
+  };
+}
+
+function newState(f) {
+  return {
+    v: 1, demo: false, theme: f.theme, ec: false,
+    profile: { name: f.name, uni: f.uni, initials: f.initials, c1: f.c1, c2: f.c2, crestImg: f.crestImg || '' },
+    term: { number: 1, start: f.start, weeks: f.weeks },
+    pillars: f.pillars, major: { pillar: f.majorP, title: f.majorT, detail: '', tagline: '', stages: f.stages.map(name => ({ name, done: false })) },
+    minors: f.minors, mottos: ['Small steps, every day.', 'Do what you can with what you have.', 'Be kind to future you.'],
+    tasks: [], days: {}, library: [],
+    vision: { stickies: ['Write a dream here', 'And another'], cards: f.pillars.slice(0, 4).map(p => ({ label: p.name, pillar: p.name, statement: 'By the end of the year…' })) },
+  };
+}
+
+/* ---------- helpers ---------- */
+const pcol = name => (S?.pillars || []).find(p => p.name === name)?.color || '#4D6285';
+const tagStyle = name => `background:color-mix(in srgb, ${pcol(name)} 22%, transparent)`;
+function term() {
+  const start = parse(S.term.start), weeks = Math.max(1, +S.term.weeks || 13), end = addDays(start, weeks * 7 - 1);
+  const pre = today < start, w1 = monday(start);
+  const wk = pre ? 0 : Math.min(weeks, Math.floor((monday(today) - w1) / (7 * DAY)) + 1);
+  return { start, end, pre, wk, weeks, days: Math.ceil((start - today) / DAY) };
+}
+const carries = t => t.week === thisMon || (t.week < thisMon && t.carry !== false);
+const weekTasks = () => S.tasks.filter(t => t.week <= thisMon && carries(t) && (!t.done || t.week === thisMon || (t.doneAt || '').slice(0, 10) >= thisMon));
+function planList() {
+  let open = S.tasks.filter(t => !t.done && t.week <= thisMon && carries(t));
+  if (S.ec) open = open.filter(t => t.major);
+  return open.sort((a, b) => (b.major - a.major) || ((a.order ?? 99) - (b.order ?? 99)));
+}
+function applyTheme() { const t = S?.theme || 'system'; if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; }
+
+/* ---------- tabs & micro-interactions ---------- */
+const tabs = $$('.tab');
+function moveSlider() {
+  const a = tabs.find(t => t.dataset.v === view), s = $('#slider');
+  if (!a) { s.style.width = '0'; return; }
+  const box = $('#tabs').getBoundingClientRect(), r = a.getBoundingClientRect();
+  s.style.width = r.width + 'px'; s.style.height = r.height + 'px';
+  s.style.transform = `translate(${r.left - box.left + $('#tabs').scrollLeft}px, ${r.top - box.top}px)`;
+  if (a.scrollIntoView && innerWidth <= 700) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function show(v, push = true) {
+  if (!S) v = 'enrol';
+  else if (v === 'enrol' || !document.getElementById('v-' + v)) v = 'today';
+  view = v;
+  $('#top').hidden = v === 'enrol';
+  for (const t of tabs) { if (t.dataset.v === v) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
+  for (const s of $$('.view')) { const on = s.id === 'v-' + v; s.hidden = !on; if (on) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); } }
+  moveSlider();
+  if (v === 'settings') renderSettings();
+  if (push && v !== 'enrol' && location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+  scrollTo(0, 0);
+}
+tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.v)));
+addEventListener('hashchange', () => show(location.hash.slice(1) || 'today', false));
+addEventListener('resize', moveSlider);
+document.fonts && document.fonts.ready.then(moveSlider);
+
+function ripple(e, el) {
+  const r = el.getBoundingClientRect(), s = document.createElement('span'), d = Math.max(r.width, r.height);
+  s.className = 'ripple'; s.style.width = s.style.height = d + 'px';
+  s.style.left = (e.clientX - r.left - d / 2) + 'px'; s.style.top = (e.clientY - r.top - d / 2) + 'px';
+  el.appendChild(s); setTimeout(() => s.remove(), 650);
+}
+function burst(x, y, colors) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  for (let i = 0; i < 16; i++) {
+    const p = document.createElement('span'), a = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 60;
+    p.className = 'burst'; p.style.left = x + 'px'; p.style.top = y + 'px';
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty('--x', Math.cos(a) * dist + 'px'); p.style.setProperty('--y', Math.sin(a) * dist - 20 + 'px'); p.style.setProperty('--r', (Math.random() * 360) + 'deg');
+    document.body.appendChild(p); setTimeout(() => p.remove(), 950);
+  }
+}
+document.addEventListener('pointerdown', e => { const b = e.target.closest('.btn'); if (b) ripple(e, b); });
+let ft; function flash(msg) { $('#status').textContent = msg; clearTimeout(ft); ft = setTimeout(() => $('#status').textContent = '', 4000); }
+
+/* ---------- render ---------- */
+function renderChrome() {
+  const p = S.profile, url = crestURL(p);
+  $('#crestNav').src = url; $('#crestNav').alt = p.uni + ' crest';
+  $('#crestMark').src = url; $('#crestMark').hidden = false;
+  $('#uniName').textContent = p.uni;
+  document.title = p.uni;
+  $('#demoBar').hidden = !S.demo;
+  const opts = S.pillars.map(x => `<option>${esc(x.name)}</option>`).join('');
+  for (const sel of [$('#addP'), $('#lPillar')]) { const v = sel.value; sel.innerHTML = opts; if (v) sel.value = v; }
+}
+function renderPills(el, t, dark) {
+  el.style.setProperty('--weeks', t.weeks);
+  el.innerHTML = Array.from({ length: t.weeks }, (_, i) => {
+    const n = i + 1, c = n === t.wk ? 'now' : n < t.wk ? 'done' : n === t.weeks ? 'end' : '';
+    return `<div class="pill ${c}" style="${dark && !c ? 'background:#2A4670' : ''}"></div>`;
+  }).join('');
+}
+function moodButtons(el, dateStr) {
+  const cur = S.days[dateStr]?.mood;
+  el.innerHTML = MOODS.map(m => `<button type="button" class="mood" style="background:${m.color};color:${m.color}" aria-pressed="${cur === m.n}" data-mood="${m.n}" data-date="${dateStr}"><span style="color:#fff">${m.label}</span></button>`).join('');
+}
+function taskHTML(t) {
+  return `<label class="task${t.done ? ' done' : ''}" data-id="${esc(t.id)}"><input type="checkbox"${t.done ? ' checked' : ''}><span class="box">${TICK}</span><span class="t">${esc(t.title)}</span><span class="tag" style="${tagStyle(t.pillar)}">${esc(t.pillar)}</span></label>`;
+}
+function renderToday() {
+  const h = now.getHours(), t = term(), p = S.profile;
+  $('#greet').innerHTML = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ',<br>' + esc(p.name);
+  $('#dateLine').textContent = fmt(today, { weekday: 'long', day: 'numeric', month: 'long' }) + (t.pre ? ' · Orientation' : ` · Term ${S.term.number}`);
+  const m = S.mottos?.length ? S.mottos : ['Small steps, every day.'];
+  $('#motto').textContent = m[Math.floor((today - new Date(today.getFullYear(), 0, 0)) / DAY) % m.length];
+  renderPills($('#pills'), t);
+  $('#weekLabel').textContent = t.pre ? `Term ${S.term.number} starts ${fmt(t.start, { day: 'numeric', month: 'long' })} · ${t.days} day${t.days === 1 ? '' : 's'} to go` : `Week ${t.wk} of ${t.weeks}`;
+  $('#reviewLabel').textContent = 'Term review · ' + fmt(t.end, { day: 'numeric', month: 'long' });
+  $('#ecBanner').hidden = !S.ec; $('#ecBtn').hidden = !!S.ec;
+  const mj = S.major, st = mj.stages || [], done = st.filter(s => s.done).length, cur = st.find(s => !s.done);
+  $('#majorTitle').textContent = `Major · ${mj.title || mj.pillar}`;
+  $('#majorDetail').textContent = mj.detail || `Your ${mj.pillar} Major for term ${S.term.number}.`;
+  $('#stageText').textContent = st.length ? (cur ? 'Now: ' + cur.name : 'Every stage done 🎉') : 'Add the steps in Settings';
+  $('#stageCount').textContent = st.length ? `Stage ${Math.min(done + 1, st.length)} of ${st.length}` : '';
+  requestAnimationFrame(() => $('#stageBar').style.width = (st.length ? done / st.length * 100 : 0) + '%');
+  const wk = S.tasks.filter(x => x.week === thisMon);
+  $('#minis').innerHTML = (S.minors || []).map(mi => {
+    const n = wk.filter(x => x.pillar === mi.pillar && x.done).length;
+    return `<div class="mini"><span class="l">Minor · ${esc(mi.pillar)}${S.ec ? ' · paused' : ''}</span><b>${n} of ${esc(mi.target)} ${esc(mi.unit || 'sessions')}</b><span class="s">${esc(mi.goal)}</span></div>`;
+  }).join('');
+  const pl = planList(), next = pl[0], rest = pl.slice(next ? 1 : 0, S.ec ? 1 : 4);
+  const doneToday = S.tasks.filter(x => x.done && (x.doneAt || '').slice(0, 10) === todayStr);
+  const list = [...doneToday.slice(-2), ...rest].slice(0, S.ec ? 1 : 4);
+  $('#plan').innerHTML = list.length ? list.map(taskHTML).join('') : '<p class="muted" style="margin:0">Nothing else today. Add tasks in the Syllabus, or enjoy it.</p>';
+  $('#planCount').textContent = doneToday.length ? `${doneToday.length} done today` : '';
+  $('#nextTitle').textContent = next ? next.title : (S.tasks.length ? 'All caught up. Look at you.' : 'Add your first task in the Syllabus');
+  $('#nextDone').hidden = !next; $('#nextDone').dataset.id = next ? next.id : '';
+  moodButtons($('#todayMood'), todayStr);
+  const en = $('#emailNote'); en.hidden = !CFG.checkinEmail?.enabled;
+  en.querySelector('span').textContent = `Your tracker's evening check-in arrives by email${CFG.checkinEmail?.time ? ' at ' + CFG.checkinEmail.time : ''}.`;
+}
+function renderSyllabus() {
+  const t = term(), mj = S.major, st = mj.stages || [];
+  $('#sylKicker').textContent = `Term ${S.term.number} Syllabus · ${fmt(t.start, { day: 'numeric', month: 'long' })} to ${fmt(t.end, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  $('#sylTitle').textContent = mj.title || 'Syllabus'; $('#sylTag').textContent = mj.tagline || '';
+  const ci = st.findIndex(s => !s.done), n = st.length || 1;
+  const steps = $('#steps'); steps.style.setProperty('--n', n);
+  const reach = (ci < 0 ? n - 1 : ci) / Math.max(1, n - 1);
+  steps.innerHTML = st.length ? `<div class="track"></div><div class="fill" style="width:calc((100% - 100%/${n}) * ${reach})"></div>` +
+    st.map((s, i) => `<button class="step ${s.done ? 'done' : i === ci ? 'now' : ''}" data-step="${i}" aria-pressed="${!!s.done}"><span class="dot">${s.done ? TICK : ''}</span>${esc(s.name)}</button>`).join('')
+    : '<p class="muted" style="margin:0">No steps yet. Add them in Settings.</p>';
+  $('#weekTitle').textContent = t.pre ? 'This week · orientation' : `Week ${t.wk}`;
+  const wl = weekTasks().sort((a, b) => (a.done - b.done) || (b.major - a.major) || ((a.order ?? 99) - (b.order ?? 99)));
+  $('#weekList').innerHTML = wl.length ? wl.map(x => taskHTML(x).replace('</label>', `<button class="del" data-del="${esc(x.id)}" aria-label="Remove ${esc(x.title)}">×</button></label>`)).join('') : '<p class="muted" style="margin:0">Nothing planned yet. Add the first thing below.</p>';
+  $('#weekCount').textContent = `${wl.filter(x => x.done).length} of ${wl.length} done`;
+  $('#termLabel').textContent = 'Term ' + S.term.number;
+  $('#termWeek').textContent = t.pre ? `Starts in ${t.days} days` : `Week ${t.wk} of ${t.weeks}`;
+  renderPills($('#pills2'), t, true);
+  $('#termNote').textContent = 'Term review · ' + fmt(t.end, { day: 'numeric', month: 'long' });
+  $('#minorList').innerHTML = (S.minors || []).length ? S.minors.map(m => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:15px"><span><b>${esc(m.pillar)}</b> · ${esc(m.goal)}</span><span style="color:${pcol(m.pillar)};font-weight:700">${S.tasks.filter(x => x.week === thisMon && x.pillar === m.pillar && x.done).length}/${esc(m.target)}</span></div>`).join('') : '<p class="muted" style="margin:0">No Minors this term.</p>';
+  const focus = [S.major.pillar, ...(S.minors || []).map(m => m.pillar)];
+  $('#others').innerHTML = S.pillars.filter(p => !focus.includes(p.name)).map(p => `<span class="chip" style="${tagStyle(p.name)}">${esc(p.name)} · ${S.tasks.filter(x => x.week === thisMon && x.pillar === p.name && x.done).length} done this week</span>`).join('') || '<span class="muted">Every pillar is a focus this term.</span>';
+}
+function renderWeek() {
+  const mon = monday(today);
+  $('#wkKicker').textContent = fmt(mon, { day: 'numeric', month: 'long' }) + ' → ' + fmt(addDays(mon, 6), { day: 'numeric', month: 'long' });
+  $('#weekGrid').innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(mon, i), ds = ymd(d), m = MOODS.find(x => x.n === S.days[ds]?.mood), future = d > today;
+    const n = S.tasks.filter(x => x.done && (x.doneAt || '').slice(0, 10) === ds).length;
+    return `<div class="wday${ds === todayStr ? ' today' : ''}"><b>${fmt(d, { weekday: 'short' })}</b><span class="big">${d.getDate()}</span>` +
+      (future ? '<span class="mdot" style="opacity:.4"></span><small>&nbsp;</small>' :
+        `<button class="mdot" data-cycle="${ds}" style="${m ? `background:${m.color};border:0` : ''};cursor:pointer" aria-label="${m ? m.label : 'Log mood'} on ${fmt(d, { weekday: 'long' })}"></button><small>${m ? m.label : 'Tap to log'}</small>`) +
+      `<small>${n ? n + ' ticked' : ''}</small></div>`;
+  }).join('');
+  const wins = S.tasks.filter(x => x.done && (x.doneAt || '').slice(0, 10) >= thisMon);
+  $('#wins').innerHTML = wins.length ? wins.map(x => `<span class="chip" style="${tagStyle(x.pillar)}">✓ ${esc(x.title)}</span>`).join('') : '<span class="muted">Your ticks this week will collect here.</span>';
+  $('#moodKey').innerHTML = MOODS.map(m => `<span class="mood" style="background:${m.color};opacity:1;cursor:default;text-align:center"><span style="color:#fff">${m.label}</span></span>`).join('');
+}
+function renderJournal() {
+  $('#jLabel').textContent = 'Today · ' + fmt(today, { weekday: 'long', day: 'numeric', month: 'long' });
+  if (document.activeElement !== $('#jText')) $('#jText').value = S.days[todayStr]?.note || '';
+  const ds = Object.keys(S.days).filter(k => S.days[k].note && k !== todayStr).sort().reverse();
+  $('#entries').innerHTML = ds.length ? ds.map(k => { const m = MOODS.find(x => x.n === S.days[k].mood); return `<article class="entry"><span class="mdot" style="background:${m ? m.color : 'var(--line)'}"></span><div><b>${fmt(parse(k), { weekday: 'long', day: 'numeric', month: 'long' })}</b>${m ? ` <span class="muted">· ${m.label}</span>` : ''}<p>${esc(S.days[k].note)}</p></div></article>`; }).join('')
+    : '<p class="muted">Past entries appear here.</p>';
+}
+function grade(r) { return r >= .8 ? 'A' : r >= .6 ? 'B' : r >= .4 ? 'C' : 'In progress'; }
+function renderTranscript() {
+  const t = term(), start = ymd(t.start), end = ymd(t.end);
+  const inTerm = S.tasks.filter(x => x.week >= ymd(monday(t.start)) && x.week <= end);
+  const doneN = inTerm.filter(x => x.done).length;
+  const logged = Object.keys(S.days).filter(k => k >= start && k <= end && S.days[k].mood).length;
+  const st = S.major.stages || [];
+  $('#txKicker').textContent = `${S.profile.uni} · Term ${S.term.number} · ${t.pre ? 'not started yet' : 'week ' + t.wk + ' of ' + t.weeks}`;
+  $('#txStats').innerHTML = [[doneN, 'credits earned (tasks done)'], [logged, 'days checked in'], [`${st.filter(s => s.done).length}/${st.length}`, 'Major stages complete'], [Object.values(S.days).filter(d => d.note).length, 'journal entries']]
+    .map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  const rows = S.pillars.map(p => { const all = inTerm.filter(x => x.pillar === p.name), d = all.filter(x => x.done).length; return { p, all: all.length, d }; }).filter(r => r.all);
+  $('#txTable').innerHTML = '<thead><tr><th>Pillar</th><th>Role</th><th>Done</th><th>Planned</th><th>Grade</th></tr></thead><tbody>' +
+    (rows.length ? rows.map(r => `<tr><td><b style="color:${r.p.color}">●</b> ${esc(r.p.name)}</td><td class="muted">${r.p.name === S.major.pillar ? 'Major' : (S.minors || []).some(m => m.pillar === r.p.name) ? 'Minor' : 'Elective'}</td><td>${r.d}</td><td>${r.all}</td><td class="g">${grade(r.d / r.all)}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="muted">Your grades appear once you add and tick tasks.</td></tr>') + '</tbody>';
+}
+function renderLibrary() {
+  const by = S.pillars.map(p => [p, S.library.filter(l => l.pillar === p.name)]).filter(([, l]) => l.length);
+  $('#lib').innerHTML = by.length ? by.map(([p, items]) => `<section class="libsec" style="margin-bottom:22px"><h2><i style="background:${p.color}"></i>${esc(p.name)}</h2><div class="libgrid">${items.map(l => `<a class="lib" href="${esc(/^https?:/i.test(l.url) ? l.url : '#')}" target="_blank" rel="noopener"><b>${esc(l.name)}</b><span>${esc(l.desc)}</span><button class="del" data-dellib="${esc(l.id)}" aria-label="Remove ${esc(l.name)}">×</button></a>`).join('')}</div></section>`).join('')
+    : '<section class="card"><p class="muted" style="margin:0">Your library is empty. Add the trackers, apps and pages you use for each pillar, so they\'re all one click away.</p></section>';
+}
+const TAPES = ['#F7A55C', '#B9A6F5', '#7FD1C4', '#F49AB5', '#FFD84D', '#8FB4F0'], SN = ['#FFE98A', '#BDEBDD', '#FFC9D6', '#C9DBFF'];
+function renderVision() {
+  const v = S.vision, ed = editingVision;
+  $('#gradLine').textContent = 'Graduation · 31 December ' + term().end.getFullYear();
+  $('#editV').textContent = ed ? 'Save goals' : 'Edit goals';
+  $('#stickies').innerHTML = (v.stickies || []).map((s, i) => `<div class="sticky" style="background:${SN[i % 4]};transform:rotate(${[-3, 2, -1.5, 3][i % 4]}deg)">${ed ? `<input data-sticky="${i}" value="${esc(s)}" aria-label="Sticky note ${i + 1}" style="width:${Math.max(8, String(s).length)}ch">` : esc(s)}</div>`).join('');
+  $('#vgrid').innerHTML = (v.cards || []).map((c, i) => `<article class="vcard" style="transform:rotate(${[-1, 1.2, -.6, .8, -1.4, 1][i % 6]}deg)"><div class="tape" style="background:${TAPES[i % 6]}"></div>${ed ? `<input data-vlabel="${i}" value="${esc(c.label)}" aria-label="Pillar name"><textarea data-vtext="${i}" aria-label="Goal for ${esc(c.label)}">${esc(c.statement)}</textarea>` : `<h3 style="color:${pcol(c.pillar)}">${esc(c.label)}</h3><p>${esc(c.statement)}</p>`}</article>`).join('');
+}
+function renderAll() {
+  if (!S) return;
+  applyTheme(); renderChrome(); renderToday(); renderSyllabus(); renderWeek(); renderJournal(); renderTranscript(); renderLibrary(); renderVision();
+}
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  const p = S.profile, f = $('#setForm');
+  const popt = sel => S.pillars.map(x => `<option${x.name === sel ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+  const minor = i => { const m = S.minors[i] || {}; return `<div class="minorRow"><select name="m${i}p" aria-label="Minor ${i + 1} pillar"><option value="">None</option>${popt(m.pillar)}</select><input type="text" name="m${i}g" value="${esc(m.goal || '')}" placeholder="Goal" aria-label="Minor ${i + 1} goal"><input type="number" name="m${i}n" min="1" max="14" value="${esc(m.target || 3)}" aria-label="Minor ${i + 1} times a week"></div>`; };
+  f.innerHTML = `
+  <section class="card"><h2 style="font-size:26px">You and your university</h2>
+    <div class="grid2"><div class="field"><label class="label">First name<input type="text" name="name" value="${esc(p.name)}"></label></div><div class="field"><label class="label">University name<input type="text" name="uni" value="${esc(p.uni)}"></label></div></div>
+    <div class="grid2"><div class="field"><label class="label">Crest initials<input type="text" name="initials" maxlength="3" value="${esc(p.initials)}"></label></div>
+    <div class="field"><span class="label">Crest colours</span><div class="swatch"><input type="color" name="c1" value="${esc(p.c1)}" aria-label="Main colour"><input type="color" name="c2" value="${esc(p.c2)}" aria-label="Accent colour"><img src="${crestURL(p)}" alt="" style="width:48px;height:48px"></div></div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><label class="btn ghost small" style="cursor:pointer">Upload a crest image<input type="file" id="setCrestFile" accept="image/*" hidden></label>${p.crestImg ? '<button type="button" class="btn ghost small" data-act="clearcrest">Use the generated crest</button>' : ''}</div>
+    <div class="field"><span class="label">Look</span><div class="radios">${['system', 'light', 'dark'].map(t => `<label><input type="radio" name="theme" value="${t}"${S.theme === t ? ' checked' : ''}>${{ system: 'Follow my device', light: 'Light', dark: 'Dark' }[t]}</label>`).join('')}</div></div>
+  </section>
+  <section class="card"><h2 style="font-size:26px">This term</h2>
+    <div class="grid2"><div class="field"><label class="label">Term number<input type="number" name="tnum" min="1" value="${esc(S.term.number)}"></label></div><div class="field"><label class="label">Starts<input type="date" name="tstart" value="${esc(S.term.start)}"></label></div><div class="field"><label class="label">Length (weeks)<input type="number" name="tweeks" min="4" max="26" value="${esc(S.term.weeks)}"></label></div></div>
+    <div class="grid2"><div class="field"><label class="label">Major pillar<select name="mp">${popt(S.major.pillar)}</select></label></div><div class="field"><label class="label">Major goal<input type="text" name="mt" value="${esc(S.major.title)}"></label></div></div>
+    <div class="field"><label class="label">Major detail<input type="text" name="md" value="${esc(S.major.detail)}"></label></div>
+    <div class="field"><label class="label">Tagline<input type="text" name="mtag" value="${esc(S.major.tagline)}"></label></div>
+    <div class="field"><label class="label">Steps (one per line; ticked steps stay ticked)<textarea name="stages">${esc((S.major.stages || []).map(s => s.name).join('\n'))}</textarea></label></div>
+    <div class="field"><span class="label">Minors · pillar, goal, times a week</span>${minor(0)}${minor(1)}</div>
+    <div class="field"><label class="label">Mottos (one per line, one shows each day)<textarea name="mottos">${esc((S.mottos || []).join('\n'))}</textarea></label></div>
+  </section>
+  <section class="card"><h2 style="font-size:26px">Pillars</h2>
+    <div class="pchips">${S.pillars.map((x, i) => `<span class="pchip"><input type="color" data-pcol="${i}" value="${esc(x.color)}" aria-label="${esc(x.name)} colour" style="width:22px;height:22px;border:0;padding:0;background:none">${esc(x.name)}<button type="button" class="x" data-delpillar="${i}" aria-label="Remove ${esc(x.name)}">×</button></span>`).join('')}</div>
+    <div class="add"><input type="text" id="setNewPillar" placeholder="Add a pillar"><button class="btn ghost small" type="button" data-act="addpillarset">Add</button></div>
+  </section>
+  <div><button class="btn" type="submit">Save settings</button></div>`;
+}
+$('#setForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const fd = new FormData(e.target), g = k => String(fd.get(k) ?? '').trim();
+  Object.assign(S.profile, { name: g('name') || S.profile.name, uni: g('uni') || S.profile.uni, initials: g('initials').toUpperCase() || S.profile.initials, c1: g('c1'), c2: g('c2') });
+  S.theme = g('theme') || 'system';
+  S.term = { number: +g('tnum') || 1, start: g('tstart') || S.term.start, weeks: Math.min(26, Math.max(4, +g('tweeks') || 13)) };
+  const old = S.major.stages || [];
+  S.major = { ...S.major, pillar: g('mp'), title: g('mt'), detail: g('md'), tagline: g('mtag'), stages: g('stages').split('\n').map(s => s.trim()).filter(Boolean).map(name => ({ name, done: !!old.find(o => o.name === name && o.done) })) };
+  S.minors = [0, 1].map(i => ({ pillar: g(`m${i}p`), goal: g(`m${i}g`), target: +g(`m${i}n`) || 1, unit: 'sessions' })).filter(m => m.pillar);
+  S.mottos = g('mottos').split('\n').map(s => s.trim()).filter(Boolean);
+  save(); renderAll(); renderSettings(); flash('Settings saved.');
+});
+$('#setForm').addEventListener('input', e => { if (e.target.dataset.pcol != null) { S.pillars[+e.target.dataset.pcol].color = e.target.value; save(); renderChrome(); } });
+
+/* ---------- enrolment ---------- */
+let enrolPillars = DEFAULT_PILLARS.map((name, i) => ({ name, color: PALETTE[i % PALETTE.length], on: true })), enrolCrestImg = '', uniTouched = false, initTouched = false;
+function renderEnrol() {
+  $('#ePillars').innerHTML = enrolPillars.map((p, i) => `<label class="pchip"><input type="checkbox" data-ep="${i}"${p.on ? ' checked' : ''}><i style="background:${p.color}"></i>${esc(p.name)}</label>`).join('');
+  const on = enrolPillars.filter(p => p.on);
+  const opts = (sel, blank) => (blank ? '<option value="">None</option>' : '') + on.map(p => `<option${p.name === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  const keep = id => $(id).value;
+  const mp = keep('#eMajorP') || 'Body', m1 = keep('#eM1P'), m2 = keep('#eM2P');
+  $('#eMajorP').innerHTML = opts(mp); $('#eM1P').innerHTML = opts(m1, true); $('#eM2P').innerHTML = opts(m2, true);
+  enrolPreview();
+}
+function enrolPreview() {
+  const name = $('#eName').value.trim();
+  if (!uniTouched) $('#eUni').value = name ? name + ' University' : '';
+  if (!initTouched) $('#eInit').value = initialsOf($('#eUni').value || name).replace(/U$/, '') || '';
+  $('#enrolCrest').src = enrolCrestImg || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(crestSVG($('#eInit').value || '?', $('#eC1').value, $('#eC2').value));
+}
+$('#eName').addEventListener('input', enrolPreview);
+$('#eUni').addEventListener('input', () => { uniTouched = true; enrolPreview(); });
+$('#eInit').addEventListener('input', () => { initTouched = true; enrolPreview(); });
+$('#eC1').addEventListener('input', enrolPreview); $('#eC2').addEventListener('input', enrolPreview);
+$('#ePillars').addEventListener('change', e => { const i = e.target.dataset.ep; if (i != null) { enrolPillars[+i].on = e.target.checked; renderEnrol(); } });
+function readImage(file, cb) {
+  if (!file) return;
+  if (file.size > 1.5e6) { flash('That image is a bit big. Try one under 1.5 MB.'); return; }
+  const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(file);
+}
+$('#eCrestFile').addEventListener('change', e => readImage(e.target.files[0], url => { enrolCrestImg = url; enrolPreview(); }));
+$('#enrolForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const pillars = enrolPillars.filter(p => p.on).map(({ name, color }) => ({ name, color }));
+  if (!pillars.length) { flash('Pick at least one pillar.'); return; }
+  const name = $('#eName').value.trim();
+  const minors = [['#eM1P', '#eM1G', '#eM1N'], ['#eM2P', '#eM2G', '#eM2N']].map(([p, g, n]) => ({ pillar: $(p).value, goal: $(g).value.trim() || 'A little every week', target: +$(n).value || 1, unit: 'sessions' })).filter(m => m.pillar);
+  const stages = $('#eStages').value.split('\n').map(s => s.trim()).filter(Boolean);
+  S = newState({
+    name, uni: $('#eUni').value.trim() || name + ' University', initials: ($('#eInit').value || initialsOf(name)).toUpperCase(),
+    c1: $('#eC1').value, c2: $('#eC2').value, crestImg: enrolCrestImg, start: $('#eStart').value, weeks: Math.min(26, Math.max(4, +$('#eWeeks').value || 13)),
+    pillars, majorP: $('#eMajorP').value, majorT: $('#eMajorT').value.trim(), stages: stages.length ? stages : ['Get started', 'Build the habit', 'Halfway check-in', 'Keep going', 'Finish strong'],
+    minors, theme: (document.querySelector('#eTheme input:checked') || {}).value || 'system',
+  });
+  save(); renderAll(); show('today');
+  burst(innerWidth / 2, 160, ['#F07B2B', '#FFD84D', '#2F5BD3', '#7FD1C4']);
+  flash(`Welcome to ${S.profile.uni}! Add your first tasks in the Syllabus.`);
+});
+function startEnrol() {
+  S = null; editingVision = false;
+  try { localStorage.removeItem(KEY); } catch (_) {}
+  document.title = 'Enrol · Make Your Own University';
+  $('#demoBar').hidden = true; $('#crestMark').hidden = true;
+  $('#enrolForm').reset(); uniTouched = initTouched = false; enrolCrestImg = '';
+  enrolPillars = DEFAULT_PILLARS.map((name, i) => ({ name, color: PALETTE[i % PALETTE.length], on: true }));
+  $('#eStart').value = ymd(monday(addDays(today, 7)));
+  renderEnrol(); show('enrol');
+}
+
+/* ---------- actions ---------- */
+function toggleTask(id, el, ev) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  t.done = !t.done; t.doneAt = t.done ? ymd(today) + 'T' + pad(now.getHours()) + ':00:00' : null;
+  if (t.done && ev) burst(ev.clientX, ev.clientY, [pcol(t.pillar), '#FFD84D', '#7FD1C4']);
+  if (el) el.classList.toggle('done', t.done);
+  save(); setTimeout(renderAll, t.done ? 650 : 0);
+}
+function download(name, text) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); show(go.dataset.go); return; }
+  const del = e.target.closest('[data-del]');
+  if (del) { e.preventDefault(); e.stopPropagation(); S.tasks = S.tasks.filter(x => x.id !== del.dataset.del); save(); renderAll(); return; }
+  const dl = e.target.closest('[data-dellib]');
+  if (dl) { e.preventDefault(); e.stopPropagation(); S.library = S.library.filter(x => x.id !== dl.dataset.dellib); save(); renderLibrary(); return; }
+  const mood = e.target.closest('[data-mood]');
+  if (mood) { const d = mood.dataset.date, n = +mood.dataset.mood; S.days[d] = { ...(S.days[d] || {}), mood: S.days[d]?.mood === n ? null : n }; save(); renderAll(); if (S.days[d].mood) burst(e.clientX, e.clientY, [MOODS[n - 1].color, '#FFD84D']); return; }
+  const cyc = e.target.closest('[data-cycle]');
+  if (cyc) { const d = cyc.dataset.cycle, cur = S.days[d]?.mood || 0; S.days[d] = { ...(S.days[d] || {}), mood: cur >= 5 ? null : cur + 1 }; save(); renderAll(); return; }
+  if (e.target.matches('.task input')) return;
+  const task = e.target.closest('.task');
+  if (task) { e.preventDefault(); toggleTask(task.dataset.id, task, e); return; }
+  const step = e.target.closest('[data-step]');
+  if (step) { const s = S.major.stages[+step.dataset.step]; s.done = !s.done; if (s.done) burst(e.clientX, e.clientY, ['#18786D', '#FFD84D', '#F07B2B']); save(); renderAll(); return; }
+  const dp = e.target.closest('[data-delpillar]');
+  if (dp) { const i = +dp.dataset.delpillar; if (S.pillars.length < 2) return flash('Keep at least one pillar.'); if (S.pillars[i].name === S.major.pillar) return flash('That pillar is your Major. Change the Major first.'); S.pillars.splice(i, 1); save(); renderAll(); renderSettings(); return; }
+  const act = e.target.closest('[data-act]'); if (!act) return;
+  const a = act.dataset.act;
+  if (a === 'nextdone') {
+    const id = act.dataset.id, n = $('#next'); if (!id) return;
+    burst(e.clientX, e.clientY, ['#F07B2B', '#FFD84D', '#2F5BD3', '#7FD1C4']);
+    n.classList.add('out'); setTimeout(() => { n.classList.remove('out'); n.classList.add('in'); setTimeout(() => n.classList.remove('in'), 500); }, 400);
+    toggleTask(id, null, null);
+  }
+  if (a === 'ec') { S.ec = !S.ec; save(); renderAll(); }
+  if (a === 'editvision') {
+    if (!editingVision) { editingVision = true; renderVision(); return; }
+    S.vision = { cards: (S.vision.cards || []).map((c, i) => ({ ...c, label: $(`[data-vlabel="${i}"]`).value.trim() || c.label, statement: $(`[data-vtext="${i}"]`).value.trim() || c.statement })), stickies: (S.vision.stickies || []).map((s, i) => $(`[data-sticky="${i}"]`).value.trim() || s) };
+    editingVision = false; save(); renderVision(); burst(e.clientX, e.clientY, TAPES); flash('Goals saved.');
+  }
+  if (a === 'savejournal') { const v = $('#jText').value.trim(); S.days[todayStr] = { ...(S.days[todayStr] || {}), note: v }; save(); renderJournal(); renderTranscript(); $('#jSaved').textContent = 'Saved ✓'; setTimeout(() => $('#jSaved').textContent = '', 2500); }
+  if (a === 'leavedemo') startEnrol();
+  if (a === 'trydemo') { S = demoState(); save(); renderAll(); show('today'); }
+  if (a === 'addpillar') { const v = $('#eNewPillar').value.trim(); if (v && !enrolPillars.some(p => p.name.toLowerCase() === v.toLowerCase())) { enrolPillars.push({ name: v, color: PALETTE[enrolPillars.length % PALETTE.length], on: true }); $('#eNewPillar').value = ''; renderEnrol(); } }
+  if (a === 'addpillarset') { const v = $('#setNewPillar').value.trim(); if (v && !S.pillars.some(p => p.name.toLowerCase() === v.toLowerCase())) { S.pillars.push({ name: v, color: PALETTE[S.pillars.length % PALETTE.length] }); save(); renderAll(); renderSettings(); } }
+  if (a === 'clearcrest') { S.profile.crestImg = ''; save(); renderAll(); renderSettings(); }
+  if (a === 'export') download(`my-university-backup-${todayStr}.json`, JSON.stringify(S, null, 2));
+  if (a === 'reset') { if (confirm('Start over? This clears your university from this browser. Export a backup first if you want to keep it.')) startEnrol(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'setCrestFile') readImage(e.target.files[0], url => { S.profile.crestImg = url; save(); renderAll(); renderSettings(); });
+  if (e.target.id === 'importFile') {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { try { const d = JSON.parse(r.result); if (!d || !d.profile || !d.term || !Array.isArray(d.pillars)) throw 0; S = { tasks: [], days: {}, library: [], minors: [], mottos: [], vision: { stickies: [], cards: [] }, ...d }; save(); renderAll(); renderSettings(); flash('Imported. Welcome back.'); } catch (_) { flash("That file doesn't look like a university backup."); } };
+    r.readAsText(f); e.target.value = '';
+  }
+});
+$('#addForm').addEventListener('submit', e => {
+  e.preventDefault(); const title = $('#addT').value.trim(); if (!title) return;
+  const pillar = $('#addP').value;
+  S.tasks.push({ id: uid(), title, pillar, week: thisMon, done: false, doneAt: null, major: pillar === S.major.pillar, order: 50 + S.tasks.length });
+  $('#addT').value = ''; save(); renderAll();
+});
+$('#libForm').addEventListener('submit', e => {
+  e.preventDefault(); const url = $('#lUrl').value.trim();
+  if (!/^https?:\/\//i.test(url)) { flash('Links need to start with https://'); return; }
+  S.library.push({ id: uid(), name: $('#lName').value.trim(), url, desc: $('#lDesc').value.trim(), pillar: $('#lPillar').value });
+  e.target.reset(); save(); renderLibrary(); renderChrome();
+});
+
+/* ---------- optional: live numbers from the Life Tracker's published "📡 Feed" tab (CSV) ---------- */
+function parseCSV(text) {
+  return text.split(/\r?\n/).filter(Boolean).map(line => { const out = []; let cur = '', q = false; for (const ch of line) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map(v => v.trim()); });
+}
+function trackerFeedLine(text, f) {
+  const kv = {}; parseCSV(text).forEach(([k, v]) => { if (k) kv[k.toLowerCase()] = v; });
+  const num = k => { const n = Number(kv[k]); return Number.isFinite(n) ? n : null; };
+  const parts = [], day = num('day'), total = num('total_days'), logged = num('logged_this_week'), wk = num('days_this_week');
+  if (day && total) parts.push(`Day ${day} of ${total}`);
+  if (logged !== null) parts.push(`${logged} of ${wk || 7} days logged`);
+  (f.streaks || []).forEach(name => { const n = num('streak:' + String(name).toLowerCase()); if (n !== null) parts.push(`${name} streak ${n}`); });
+  return parts.length ? `${f.label || 'From your tracker'}: ${parts.join(' · ')}` : '';
+}
+async function loadTrackerFeed() {
+  const f = CFG.trackerFeed || {}; if (!f.url) return;
+  try {
+    const line = trackerFeedLine(await (await fetch(f.url)).text(), f); if (!line) return;
+    const el = $('#trackerFeed'); el.hidden = false; el.querySelector('span').textContent = line;
+  } catch (_) { /* the feed is optional: stay quiet if it can't be reached */ }
+}
+
+/* ---------- start ---------- */
+S = load();
+const wantDemo = /[?&]demo\b/.test(location.search);
+if (!S && (CFG.openInDemo || wantDemo)) { S = demoState(); save(); }
+if (S) { renderAll(); show(location.hash.slice(1) || 'today', false); loadTrackerFeed(); }
+else startEnrol();
+}
+</script>
+</body>
+</html>

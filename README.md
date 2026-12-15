@@ -19,7 +19,7 @@ Two halves that work on their own or together. Take whichever you need.
 
 ## The brief
 
-After watching a bunch of TikTok videos about running your life like a school syllabus, I was inspired to build this app for myself for 2027. I wanted to plan my year the way a good university plans a degree: a few clear focuses each term, a syllabus that breaks them into weekly steps, and an honest record of what I actually did. Every app I tried was either a to-do list with no bigger picture or a goal tracker that needed constant upkeep, and habit apps fizzled out because I had to remember to open them.
+The idea came from a wave of TikTok videos about running your life like a school syllabus. I loved it, and decided to build my own version to plan 2027. I wanted to plan my year the way a good university plans a degree: a few clear focuses each term, a syllabus that breaks them into weekly steps, and an honest record of what I actually did. Every app I tried was either a to-do list with no bigger picture or a goal tracker that needed constant upkeep, and habit apps fizzled out because I had to remember to open them.
 
 So I set some rules. Planning should feel like enrolling, not filling in a spreadsheet. Tracking had to come to me, take under two minutes a day, and never count a day I didn't log as a failure. And anyone should be able to make it their own without touching code.
 
